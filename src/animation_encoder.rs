@@ -190,12 +190,16 @@ unsafe fn anim_encode(all_frame: &AnimEncoder) -> Result<WebPMemory, AnimEncodeE
     }
     WebPAnimEncoderDelete(encoder);
     let mux = WebPMuxCreateInternal(webp_data.as_ptr(), 1, mux_abi_version);
-    let mux_error = WebPMuxSetAnimationParams(mux, &all_frame.muxparams);
-    if mux_error != WebPMuxError::WEBP_MUX_OK {
-        return Err(AnimEncodeError::WebPMuxError(mux_error));
-    }
     let mut raw_data: WebPData = webp_data.assume_init();
     WebPDataClear(&mut raw_data);
+    if mux.is_null(){
+        return Err(AnimEncodeError::WebPMuxError(WebPMuxError::WEBP_MUX_MEMORY_ERROR));
+    }
+    let mux_error = WebPMuxSetAnimationParams(mux, &all_frame.muxparams);
+    if mux_error != WebPMuxError::WEBP_MUX_OK {
+        WebPMuxDelete(mux);
+        return Err(AnimEncodeError::WebPMuxError(mux_error));
+    }
     let mut webp_data = std::mem::MaybeUninit::<WebPData>::uninit();
     WebPMuxAssemble(mux, webp_data.as_mut_ptr());
     WebPMuxDelete(mux);
